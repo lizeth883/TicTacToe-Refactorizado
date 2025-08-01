@@ -9,6 +9,7 @@
       text-align: center;
       background-color: #f9f9f9;
     }
+
     .tablero {
       display: grid;
       grid-template-columns: repeat(3, 100px);
@@ -16,14 +17,25 @@
       justify-content: center;
       margin-top: 20px;
     }
+
     .casilla {
       width: 100px;
       height: 100px;
       font-size: 2rem;
-      background-color: white;
-      border: 2px solid #333;
+      background-color: #ffffff;
+      color: #000000;
+      border: 2px solid #000000;
       cursor: pointer;
     }
+
+    .jugador-x {
+      color: #1a73e8; /* azul accesible */
+    }
+
+    .jugador-o {
+      color: #d93025; /* rojo accesible */
+    }
+
     #resultados {
       margin-top: 20px;
       padding: 1rem;
@@ -35,6 +47,17 @@
       margin-right: auto;
       font-family: monospace;
       white-space: pre-wrap;
+    }
+
+    #ranking {
+      background-color: #e0f7fa;
+      border: 1px solid #00796b;
+      padding: 10px;
+      margin-top: 20px;
+      max-width: 500px;
+      margin-left: auto;
+      margin-right: auto;
+      font-weight: bold;
     }
   </style>
 </head>
@@ -68,6 +91,8 @@
 
   <div id="resultados"></div>
 
+  <div id="ranking">Ranking: (Jugadores Ganadores)</div>
+
   <script>
     let turno = "X";
     let tablero = [["", "", ""], ["", "", ""], ["", "", ""]];
@@ -75,27 +100,46 @@
     let jugador2 = "";
 
     function iniciarJuego() {
-      jugador1 = document.getElementById("jugador1").value;
-      jugador2 = document.getElementById("jugador2").value;
+      jugador1 = document.getElementById("jugador1").value.trim();
+      jugador2 = document.getElementById("jugador2").value.trim();
+
       if (!jugador1 || !jugador2) {
-        alert("Debe ingresar ambos nombres.");
+        alert("⚠️ Por favor, ingrese los nombres de ambos jugadores antes de comenzar.");
         return;
       }
-      document.getElementById("tablero").querySelectorAll("button").forEach(b => b.textContent = "");
+
       tablero = [["", "", ""], ["", "", ""], ["", "", ""]];
       turno = "X";
+
+      document.querySelectorAll(".casilla").forEach(btn => {
+        btn.textContent = "";
+        btn.classList.remove("jugador-x", "jugador-o");
+      });
+
+      mostrarRanking();
     }
 
     function marcar(btn, fila, col) {
-      if (tablero[fila][col] !== "") {
-        alert("Casilla ya ocupada");
+      if (!jugador1 || !jugador2) {
+        alert("⚠️ Debes iniciar el juego con ambos jugadores.");
         return;
       }
+
+      if (tablero[fila][col] !== "") {
+        alert("⚠️ Casilla ocupada. Elige otra.");
+        return;
+      }
+
       tablero[fila][col] = turno;
       btn.textContent = turno;
+      btn.classList.add(turno === "X" ? "jugador-x" : "jugador-o");
+
       if (verificarGanador()) {
-        alert("Ganador: " + turno);
+        alert("🎉 ¡Ganador: " + (turno === "X" ? jugador1 : jugador2) + "!");
+        guardarRanking(turno === "X" ? jugador1 : jugador2);
+        mostrarRanking();
       }
+
       turno = turno === "X" ? "O" : "X";
     }
 
@@ -109,21 +153,41 @@
       return false;
     }
 
+    // Ranking con LocalStorage
+    function guardarRanking(ganador) {
+      let ranking = JSON.parse(localStorage.getItem("rankingTicTacToe")) || [];
+      ranking.push(ganador);
+      localStorage.setItem("rankingTicTacToe", JSON.stringify(ranking));
+    }
+
+    function mostrarRanking() {
+      let ranking = JSON.parse(localStorage.getItem("rankingTicTacToe")) || [];
+      let texto = "Ranking:\n";
+      const conteo = {};
+      ranking.forEach(nombre => {
+        conteo[nombre] = (conteo[nombre] || 0) + 1;
+      });
+      for (const jugador in conteo) {
+        texto += `👤 ${jugador}: ${conteo[jugador]} victoria(s)\n`;
+      }
+      document.getElementById("ranking").textContent = texto;
+    }
+
+    // Pruebas Automatizadas
     function log(mensaje) {
       const panel = document.getElementById("resultados");
       panel.textContent += mensaje + "\n";
     }
 
-    // Pruebas Automatizadas
     function probarRegistro() {
       log("Test Registro:");
       document.getElementById("jugador1").value = "Ana";
       document.getElementById("jugador2").value = "Luis";
       iniciarJuego();
       if (jugador1 && jugador2) {
-        log("Registro correcto");
+        log("✔️ Registro correcto");
       } else {
-        log("Falla en el registro");
+        log("❌ Falla en el registro");
       }
     }
 
@@ -133,10 +197,10 @@
       turno = "X";
       if (tablero[0][0] === "") {
         tablero[0][0] = "X";
-        if (tablero[0][0] === "X") log("Jugada registrada");
-        else log("Jugada no se registró");
+        if (tablero[0][0] === "X") log("✔️ Jugada registrada");
+        else log("❌ Jugada no se registró");
       } else {
-        log("Casilla ya ocupada");
+        log("⚠️ Casilla ya ocupada");
       }
     }
 
@@ -147,9 +211,12 @@
         ["O", "", ""],
         ["", "", ""]
       ];
-      if (verificarGanador()) log("Ganador detectado");
-      else log("No detectó ganador");
+      if (verificarGanador()) log("✔️ Ganador detectado");
+      else log("❌ No detectó ganador");
     }
+
+    // Mostrar ranking inicial
+    window.onload = mostrarRanking;
   </script>
 
 </body>
